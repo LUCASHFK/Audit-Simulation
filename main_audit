@@ -1,0 +1,308 @@
+# Install dependencies
+!pip install gtts
+
+import time
+from IPython.display import display, clear_output, Audio, HTML
+import ipywidgets as widgets
+from gtts import gTTS
+
+
+# =========================================
+# DESIGN SYSTEM (APPLIED)
+# =========================================
+
+SPACING = {
+    "xs": "4px",
+    "sm": "8px",
+    "md": "12px",
+    "lg": "16px",
+    "xl": "24px",
+    "2xl": "32px"
+}
+
+RADIUS = {
+    "sm": "4px",
+    "md": "8px",
+    "lg": "12px"
+}
+
+COLORS = {
+    "bg": "#ffffff",
+    "bgSecondary": "#f5f5f5",
+    "border": "#e5e5e5",
+    "textPrimary": "#111111",
+    "textSecondary": "#666666"
+}
+
+
+def card(content):
+    return widgets.VBox(
+        content,
+        layout=widgets.Layout(
+            border=f"1px solid {COLORS['border']}",
+            padding=SPACING["xl"],
+            margin="0 0 16px 0",
+            border_radius=RADIUS["lg"]
+        )
+    )
+
+
+def section_title(text):
+    return widgets.HTML(
+        f"<h3 style='margin-bottom:8px;color:{COLORS['textPrimary']}'>{text}</h3>"
+    )
+
+
+def text_line(label, value):
+    return widgets.HTML(
+        f"<div style='margin-bottom:4px'><b>{label}:</b> {value}</div>"
+    )
+
+
+def divider():
+    return widgets.HTML(
+        f"<hr style='border: none; border-top: 1px solid {COLORS['border']}; margin:16px 0;'>"
+    )
+
+
+# =========================================
+# AGENT STATE
+# =========================================
+
+agent = {
+    "AHT": 520,
+    "error_rate": 0.18,
+    "escalation_rate": 0.22,
+    "sentiment": -0.3,
+    "compliance": 0.62
+}
+
+
+# =========================================
+# LOGIC (UNCHANGED)
+# =========================================
+
+def compute_cognitive_load(a):
+    load = (
+        a["AHT"] * 0.3 +
+        a["error_rate"] * 100 * 0.25 +
+        a["escalation_rate"] * 100 * 0.2 +
+        (1 - a["compliance"]) * 100 * 0.25
+    )
+
+    if load > 70:
+        state = "OVERLOAD"
+    elif load > 50:
+        state = "STRAIN"
+    else:
+        state = "STABLE"
+
+    return round(load, 1), state
+
+
+def detect_pattern(a):
+    if a["error_rate"] > 0.15 and a["compliance"] < 0.7:
+        return "High hesitation + compliance drops", "WORKING_MEMORY_OVERLOAD"
+
+    if a["AHT"] > 500 and a["escalation_rate"] > 0.2:
+        return "Slow decision + high escalation", "LOW_DECISION_CONFIDENCE"
+
+    return "No critical pattern", "STABLE"
+
+
+# =========================================
+# TRAINING CONTENT
+# =========================================
+
+training_content = {
+    "WORKING_MEMORY_OVERLOAD": {
+        "training": "Decision Tree Drill",
+        "target": "Executive Function",
+        "content": """
+Step 1: Identify the decision type
+Step 2: Follow decision path (yes/no)
+Step 3: Execute without deviation
+Step 4: Repeat with scenarios
+
+Goal: Reduce cognitive load
+        """
+    }
+}
+
+
+# =========================================
+# VOICE
+# =========================================
+
+def speak(text):
+    try:
+        tts = gTTS(text)
+        tts.save("voice.mp3")
+        display(Audio("voice.mp3", autoplay=True))
+    except:
+        print("🔇 Voice unavailable")
+
+
+# =========================================
+# SIMULATION (UNCHANGED LOGIC)
+# =========================================
+
+def simulate_work():
+    clear_output(wait=True)
+
+    steps_box = widgets.VBox(layout=widgets.Layout(gap="6px"))
+
+    display(card([
+        section_title("💻 Agent Session"),
+        steps_box
+    ]))
+
+    actions = [
+        "Opening ticket #3421...",
+        "Reading customer request...",
+        "⏳ Hesitating...",
+        "Attempting resolution...",
+        "❌ Minor error detected",
+        "Retrying action...",
+        "⏳ Delay in decision...",
+        "⚠️ Escalating to support team",
+        "Opening next ticket...",
+        "⏳ Hesitation again..."
+    ]
+
+    for step in actions:
+        steps_box.children += (widgets.HTML(step),)
+        time.sleep(1)
+
+    summary = widgets.HTML("""
+    <b>📊 Session Summary:</b><br>
+    • Multiple hesitations detected<br>
+    • Increased escalation behavior<br>
+    • Rising error frequency
+    """)
+
+    display(card([summary]))
+
+    speak("Agent session completed. Performance issues detected.")
+    time.sleep(2)
+
+
+# =========================================
+# UI BUTTONS (styled)
+# =========================================
+
+btn_simulate = widgets.Button(
+    description="▶ Start Simulation",
+    layout=widgets.Layout(width="200px", height="40px")
+)
+
+btn_analyze = widgets.Button(
+    description="Run AI Analysis",
+    layout=widgets.Layout(width="200px", height="40px")
+)
+
+
+# =========================================
+# RENDER DASHBOARD (STYLED)
+# =========================================
+
+def render(agent):
+    clear_output(wait=True)
+
+    load, state = compute_cognitive_load(agent)
+
+    header = widgets.HTML(
+        f"<h2 style='margin-bottom:16px'>🧠 AI Learning Dashboard</h2>"
+    )
+
+    metrics = card([
+        section_title("📊 Agent Performance"),
+        text_line("AHT", agent['AHT']),
+        text_line("Error Rate", agent['error_rate']),
+        text_line("Escalation", agent['escalation_rate']),
+        text_line("Sentiment", agent['sentiment']),
+        text_line("Compliance", agent['compliance'])
+    ])
+
+    cognitive = card([
+        section_title("🔥 Cognitive Load"),
+        widgets.HTML(f"<b>{load}</b> — {state}")
+    ])
+
+    actions = widgets.HBox(
+        [btn_simulate, btn_analyze],
+        layout=widgets.Layout(gap="16px", margin="16px 0")
+    )
+
+    display(widgets.VBox([
+        header,
+        metrics,
+        cognitive,
+        actions
+    ]))
+
+
+# =========================================
+# EVENTS (UNCHANGED)
+# =========================================
+
+def on_simulate_click(b):
+    simulate_work()
+    render(agent)
+
+
+def on_analyze_click(b):
+    global pattern, cause
+
+    render(agent)
+
+    status = card([
+        section_title("🤖 AI Analysis"),
+        widgets.HTML("Running analysis...")
+    ])
+    display(status)
+
+    speak("Running analysis")
+    time.sleep(2)
+
+    pattern, cause = detect_pattern(agent)
+
+    render(agent)
+
+    result = card([
+        section_title("🔍 Pattern Detected"),
+        widgets.HTML(pattern),
+        divider(),
+        section_title("🧠 Root Cause"),
+        widgets.HTML(cause)
+    ])
+
+    display(result)
+
+    speak(f"Pattern detected. {pattern}")
+
+    if cause in training_content:
+        t = training_content[cause]
+
+        training = card([
+            section_title("🧪 Suggested Training"),
+            widgets.HTML(f"<b>{t['training']}</b><br>🎯 {t['target']}"),
+            divider(),
+            section_title("📘 Content"),
+            widgets.HTML(f"<pre>{t['content']}</pre>")
+        ])
+
+        display(training)
+
+
+# Bind events
+btn_simulate.on_click(on_simulate_click)
+btn_analyze.on_click(on_analyze_click)
+
+
+# =========================================
+# START
+# =========================================
+
+render(agent)
+
